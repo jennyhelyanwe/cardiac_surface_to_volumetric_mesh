@@ -1,0 +1,58 @@
+# Biventricular Mesh Pipeline
+
+## Environment
+```bash
+conda activate cardiac_mesh
+```
+
+## Pipeline for CARP data (late gestation pregnancy)
+biv-me surface meshes (.vtk)
+↓
+
+compute_lv_volumes.py          → diastasis_results.csv
+↓
+batch_generate_volume_meshes.py → volumetric meshes (.xdmf/.h5)
+↓
+visualise_meshes_in_groups.py  → cohort_surface_meshes.png
+
+
+## Scripts
+
+**compute_lv_volumes.py** — Computes LV volumes across all frames, detects
+EIVR and diastasis (DS) frames via d²V/dt² peak detection. Runs interactively
+case-by-case with plots for visual approval. Press Enter to accept, or type
+`es=N`, `ds=N`, or `es=N,ds=N` to correct. Skips cases already in CSV.
+
+**batch_generate_volume_meshes.py** — Generates tetrahedral volumetric meshes
+at the DS frame using TetGen. Skips already-processed cases. 8 cases currently
+fail due to self-intersecting surfaces (TODO: pymeshfix pre-processing).
+
+**visualise_meshes_in_groups.py** — Grid plot of all surface meshes coloured
+by clinical group (Control/cHTN/PET/FGR/TPTL). Reads group assignments from
+CARP_Outcomes.csv.
+
+## Key Paths
+- Surface meshes: Google Drive → `biv-me-data/fitted-models/`
+- Volumetric meshes: Google Drive → `biv-me-data/volumetric-meshes/`
+- Outcomes: Google Drive → `biv-me-data/CARP_Outcomes.csv`
+
+## TODO
+- Fix 8 failing cases with pymeshfix
+- Facet tagging (epi/endo/base) for ldrb
+- Fibre field generation via ldrb
+- UVCs (Cobiveco)
+- All-frame meshing for strain analysis
+- Passive mechanics test in pulse/simcardems
+
+
+### PIPELINE for POP-HT data
+biv-me surface meshes (.vtk)
+↓
+
+compute_lv_volumes.py          → diastasis_results.csv
+↓
+batch_generate_volume_meshes.py → volumetric meshes (.xdmf/.h5)
+↓
+coordinates.py                 → tm and ab coordinates
+↓
+voxelisation.py                → .alg file for sim-based-inf-clin
