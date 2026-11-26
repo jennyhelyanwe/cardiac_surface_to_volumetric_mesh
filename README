@@ -17,6 +17,60 @@ conda activate cardiac_mesh_dolfinx
 Note: `fibre.py` (legacy ldrb) wrote nodal fibres in dof order, not vertex order, so its saved
 `*_fibre.npy` files are scrambled. Fibres now come from `export_physcardems.py`.
 
+## How the pipeline runs (as of Nov 2026)
+
+There are two parts, run differently.
+
+**1. Legacy stages: run by hand, one script at a time, in `cardiac_mesh`.**
+Each has its own `if __name__ == "__main__":` block with the case hard-coded (mostly
+`POP-HT_01-08`), so edit the case ID before running. Outputs go to Drive under
+`volumetric-meshes/<case>/` and `<case>/boundary_tags/` (kept as is for downstream scripts).
+
+| Order | Script | Output |
+|---|---|---|
+| 1 | `compute_volumes_to_select_ds.py` | diastasis frame per case (interactive: accept or correct each case), `diastasis_results_<dataset>.csv` |
+| 2 | `batch_generate_volume_meshes.py` | TetGen mesh `<case>_DS_frameNNN.xdmf` (loops over cases, skips done ones) |
+| 3 | `boundary_tagging.py` | `boundary_tags/` epi/lvendo/rvendo node indices |
+| 4 | `coordinates.py` | `boundary_tags/` ab, tm_ep, tm_cobiveco, rvlv, rvlv_ep, aprt, rt; `_with_fields.xdmf` |
+| 5 | `rule_based_electrode_placement.py` | `<case>_electrodes_xyz.npy` (um) |
+| 6 | `voxelise.py` | `.alg` for sim-based-inf-clin (EP personalisation) |
+
+`fibre.py` is superseded: its nodal fibres are scrambled by dof ordering. Do not use its
+`*_fibre.npy` outputs. `find_valve_rings.py` is superseded by `surface_regions.py` for the new
+stages, but is still imported by `coordinates.py` and `apex_base_detection.py`, so keep it.
+
+**2. Model-input stages and export: one command, in `cardiac_mesh_dolfinx`.**
+These read the legacy outputs above and write to `<case>/model_inputs/` (input ordering, mm),
+then export a physcardems case.
+
+```bash
+source ~/miniconda3/etc/profile.d/conda.sh && conda activate cardiac_mesh_dolfinx
+python run_pipeline.py --dataset popht --cases POP-HT_01-08        # or: --cases all
+python run_pipeline.py --dataset popht --cases POP-HT_01-08 --from activation --force   # rerun from a stage
+```
+
+| Stage | Script | Writes (`model_inputs/`) |
+|---|---|---|
+| surface regions | `surface_regions.py` | `boundary_faces.npy` (LV 30 / RV 20 / EPI 40), `valve_rims.npz`, `tissue.npy` (1 LV, 2 RV, 7-10 valve rings) |
+| fibres | `fibres_ldrb.py` | `f0/s0/n0.npy` per tet, fenicsx-ldrb, base = collar around the valve rims |
+| activation | `activation.py` | `lat_ms.npy`, `celltype.npy` per node; `--method reference` (default) maps rodero_05's endocardial LAT by long-axis height and angle (`reference_activation.py`), `uniform` is a placeholder |
+| export | `export_physcardems.py` | `physcardems/cases/<dataset>/<case>/`: dolfinx folder, `ep_node_fields.bp`, electrode CSV, `case.toml`, ParaView check files |
+
+Each stage also runs on its own: `python <stage>.py --dataset popht --case POP-HT_01-08`.
+`run_pipeline.py` skips stages whose outputs exist; after a stage reruns, all later stages rerun.
+Logs: `model_inputs/<case>_pipeline.log`. Paths come from `config.py` (`PHYSCARDEMS` assumes the
+physcardems clone sits next to this repo, inside Cardiac-DT-Pipeline).
+
+After exporting, copy the steady-state cell folder into the physcardems case (it depends only
+on cell parameters): `cp -r physcardems/cases/rodero_05/steady_state_pcl800_* physcardems/cases/POP-HT/01-08/`
+
+Temporary choices to revisit: activation mapped from rodero_05 (until personalised activation),
+open valves with one-element stiff rings (no plugs), septum split LV/RV at rvlv = 0.5.
+
+Planned: give the legacy stages the same `--dataset/--case` arguments and add them to
+`run_pipeline.py`, so a new case goes from biv-me surfaces to physcardems in one command.
+
+
 
 ## Scripts
 

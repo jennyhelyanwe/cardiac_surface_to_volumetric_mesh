@@ -28,3 +28,9 @@ POPHT = DatasetConfig(
 )
 
 DATASETS = {"carp": CARP, "popht": POPHT}
+
+# locations used by the model-input stages and the physcardems export
+from pathlib import Path
+REPO = Path(__file__).resolve().parent
+PHYSCARDEMS = REPO.parent / "physcardems"          # physcardems clone next to this repo
+REFERENCE_ACTIVATION = PHYSCARDEMS / "cases" / "rodero_05" / "rodero_05_dolfinx_v2"
