@@ -1,0 +1,25 @@
+# Environment for export_physcardems.py (dolfinx stage of the pipeline).
+# The other scripts use the legacy-dolfin environment, cardiac_mesh.
+#   conda env create -f environment_dolfinx.yml
+#   conda activate cardiac_mesh_dolfinx
+# Versions match physcardems' simcardemsx-backend environment.
+name: cardiac_mesh_dolfinx
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - fenics-dolfinx=0.10.0
+  - mpich
+  - adios2=*=mpi_mpich*
+  - scifem
+  - h5py
+  - scipy
+  - meshio
+  - pyvista
+  - pip
+  - pip:
+      - fenicsx-ldrb==0.4.3
+      - fenicsx-pulse==0.12.0
+      - cardiac-geometriesx==0.19.0
+      - cardiac-geometries-core==1.6.0
+      - io4dolfinx==1.5.0

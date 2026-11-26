@@ -1,19 +1,21 @@
 # Biventricular Mesh Pipeline
 
-## Environment
+## Environments
+
+Two conda environments, because the pipeline spans legacy FEniCS and dolfinx:
+
+| Environment | Used by | Create with |
+|---|---|---|
+| `cardiac_mesh` | everything up to UVCs: volume traces, TetGen meshing, boundary tags, coordinates, electrodes (legacy dolfin 2019) | (existing) |
+| `cardiac_mesh_dolfinx` | `export_physcardems.py`: ldrb fibres, activation map and export to a physcardems case (dolfinx 0.10) | `conda env create -f environment_dolfinx.yml` |
+
 ```bash
-conda activate cardiac_mesh
+source ~/miniconda3/etc/profile.d/conda.sh   # if conda activate complains about conda init
+conda activate cardiac_mesh_dolfinx
 ```
 
-## Pipeline for CARP data (late gestation pregnancy)
-biv-me surface meshes (.vtk)
-↓
-
-compute_lv_volumes.py          → diastasis_results.csv
-↓
-batch_generate_volume_meshes.py → volumetric meshes (.xdmf/.h5)
-↓
-visualise_meshes_in_groups.py  → cohort_surface_meshes.png
+Note: `fibre.py` (legacy ldrb) wrote nodal fibres in dof order, not vertex order, so its saved
+`*_fibre.npy` files are scrambled. Fibres now come from `export_physcardems.py`.
 
 
 ## Scripts
